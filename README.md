@@ -146,6 +146,39 @@ The Skipper Chrome extension serves as our reference implementation:
 - `CONVERSION_REPORT.md` - Detailed analysis and next steps
 - All original assets and scripts (with compatibility warnings)
 
+## 📱 Installing Converted Extensions in Safari
+
+After conversion, you need to load the extension into Safari:
+
+### Method 1: Safari Web Extension Converter (Easiest)
+
+1. **Enable Safari Developer Menu**:
+   - Safari → Preferences → Advanced
+   - Check "Show Develop menu in menu bar"
+
+2. **Load Extension**:
+   - Develop → Web Extension Converter → Load Extension...
+   - Navigate to your converted extension folder
+   - Select the folder containing `manifest.json`
+
+3. **Enable in Safari**:
+   - Safari → Preferences → Extensions
+   - Find your extension and enable it
+
+### Method 2: Xcode Project (Recommended for Distribution)
+
+```bash
+# Generate Xcode project during conversion
+chrome-to-safari convert ./chrome-extension --output ./safari-extension --xcode
+
+# Then in Xcode:
+# 1. Open the generated .xcodeproj file
+# 2. Build and run the project
+# 3. Enable the extension in Safari Preferences
+```
+
+**Note**: Converted extensions may have compatibility issues that require code changes. Always review the generated `CONVERSION_REPORT.md` for specific issues and required modifications.
+
 ## 🏗️ Development
 
 ### Prerequisites
