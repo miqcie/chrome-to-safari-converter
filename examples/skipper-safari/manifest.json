@@ -1,0 +1,59 @@
+{
+  "manifest_version": 2,
+  "name": "Skipper - Tab management that works with ADHD brains",
+  "version": "99",
+  "description": "Meet your brain's new best friend: adaptive tab management that keeps you focused, even when ADHD makes task-switching tough.",
+  "icons": {
+    "16": "logo-16.png",
+    "32": "logo-32.png",
+    "48": "logo-48.png",
+    "128": "logo-128.png"
+  },
+  "browser_action": {
+    "default_popup": "popup.html",
+    "default_icon": "logo-32.png",
+    "default_title": "Skipper"
+  },
+  "background": {
+    "scripts": [
+      "backgroundScript.bundle.js"
+    ],
+    "persistent": false
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "contentScript.bundle.js"
+      ],
+      "css": [
+        "contentScript.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "permissions": [
+    "alarms",
+    "tabs",
+    "tabGroups",
+    "storage",
+    "unlimitedStorage",
+    "sidePanel",
+    "history",
+    "scripting",
+    "<all_urls>"
+  ],
+  "options_page": "options.html",
+  "web_accessible_resources": [
+    "logo-16.png",
+    "logo-32.png",
+    "logo-48.png",
+    "logo-128.png",
+    "logo.svg",
+    "fonts/*"
+  ],
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}
