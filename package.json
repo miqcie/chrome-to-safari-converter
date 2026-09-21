@@ -1,18 +1,15 @@
 {
   "name": "chrome-to-safari-converter",
   "version": "1.0.0",
-  "description": "A comprehensive toolkit for converting Chrome extensions to Safari extensions",
-  "main": "lib/index.js",
+  "description": "Convert Chrome extensions to Safari and Firefox: CLI and web UI",
+  "main": "lib/converter.js",
   "bin": {
     "chrome-to-safari": "./cli/index.js"
   },
   "scripts": {
-    "build": "npm run build:lib && npm run build:cli",
-    "build:lib": "tsc -p lib/tsconfig.json",
-    "build:cli": "tsc -p cli/tsconfig.json",
-    "test": "jest",
-    "lint": "eslint . --ext .ts,.js",
-    "dev": "nodemon cli/index.js"
+    "test": "node --test test/*.test.js",
+    "start": "node web/server.js",
+    "dev": "node --watch web/server.js"
   },
   "keywords": [
     "chrome",
@@ -20,32 +17,18 @@
     "extension",
     "converter",
     "webextensions",
-    "browser-extension"
+    "browser-extension",
+    "firefox"
   ],
   "author": "Chris McConnell",
   "license": "MIT",
   "dependencies": {
-    "@babel/core": "^7.23.0",
-    "@babel/parser": "^7.23.0",
-    "@babel/traverse": "^7.23.0",
-    "@babel/types": "^7.23.0",
+    "adm-zip": "^0.5.18",
     "commander": "^11.0.0",
-    "fs-extra": "^11.1.1",
-    "glob": "^10.3.0",
-    "inquirer": "^9.2.0",
-    "mustache": "^4.2.0",
-    "semver": "^7.5.0"
+    "fs-extra": "^11.1.1"
   },
-  "devDependencies": {
-    "@types/node": "^20.8.0",
-    "@typescript-eslint/eslint-plugin": "^6.7.0",
-    "@typescript-eslint/parser": "^6.7.0",
-    "eslint": "^8.50.0",
-    "jest": "^29.7.0",
-    "nodemon": "^3.0.0",
-    "typescript": "^5.2.0"
-  },
+  "devDependencies": {},
   "engines": {
-    "node": ">=16.0.0"
+    "node": ">=18.0.0"
   }
 }

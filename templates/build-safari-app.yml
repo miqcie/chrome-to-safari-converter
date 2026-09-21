@@ -1,0 +1,33 @@
+# Builds a Safari Web Extension app from this folder on GitHub's macOS runners.
+# No local Xcode needed. Push this folder to a GitHub repo, then download the
+# .app from the workflow run's Artifacts. The app is unsigned: to run it,
+# enable Safari → Develop → Allow Unsigned Extensions, or set the
+# APPLE_CERT_* secrets and add a codesign step.
+name: Build Safari app
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read extension name
+        id: meta
+        run: echo "name=$(node -p "require('./manifest.json').name.replace(/[^A-Za-z0-9]+/g,'')")" >> "$GITHUB_OUTPUT"
+      - name: Generate Xcode project
+        run: |
+          xcrun safari-web-extension-converter . \
+            --project-location build \
+            --app-name "${{ steps.meta.outputs.name }}" \
+            --bundle-identifier "com.example.${{ steps.meta.outputs.name }}" \
+            --macos-only --no-open --no-prompt --force
+      - name: Build
+        run: |
+          cd "build/${{ steps.meta.outputs.name }}"
+          xcodebuild -scheme "${{ steps.meta.outputs.name }}" -configuration Release \
+            -derivedDataPath ../dd CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.name }}-macos
+          path: build/dd/Build/Products/Release/*.app

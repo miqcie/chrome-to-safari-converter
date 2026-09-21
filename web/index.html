@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extension Converter</title>
+<style>
+  :root { --bg:#fff; --fg:#111; --muted:#666; --line:#ddd; --accent:#0a66c2; --warn:#b45309; --bad:#b91c1c; --ok:#15803d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111; --fg:#eee; --muted:#999; --line:#333; --accent:#5aa3f0; } }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width:640px; margin:0 auto; }
+  h1 { font-size:1.5rem; margin:1rem 0 .25rem; }
+  p.sub { color:var(--muted); margin-top:0; }
+  form { display:grid; gap:12px; }
+  input[type=url] { width:100%; box-sizing:border-box; padding:12px; font-size:1rem; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); }
+  .drop { border:2px dashed var(--line); border-radius:8px; padding:20px; text-align:center; color:var(--muted); cursor:pointer; }
+  .drop.over { border-color:var(--accent); color:var(--accent); }
+  fieldset { border:0; padding:0; margin:0; display:flex; gap:16px; flex-wrap:wrap; }
+  button { padding:12px 20px; font-size:1rem; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  #out { margin-top:20px; white-space:pre-wrap; font-family:ui-monospace, monospace; font-size:.9rem; border-left:3px solid var(--line); padding-left:12px; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  details { color:var(--muted); font-size:.9rem; margin-top:24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chrome extension → Safari / Firefox</h1>
+  <p class="sub">Paste a Chrome Web Store link, or drop a .crx / .zip. Nothing is stored.</p>
+
+  <form id="f">
+    <input type="url" id="url" placeholder="https://chromewebstore.google.com/detail/…" autofocus>
+    <div class="drop" id="drop">or drop a .crx / .zip here<input type="file" id="file" accept=".crx,.zip" hidden></div>
+    <fieldset>
+      <label><input type="radio" name="target" value="safari" checked> Safari (folder + GitHub build workflow)</label>
+      <label><input type="radio" name="target" value="firefox"> Firefox (.xpi)</label>
+    </fieldset>
+    <button id="go">Convert</button>
+  </form>
+
+  <div id="out"></div>
+
+  <details>
+    <summary>Edge, Brave, Opera, Arc, Vivaldi?</summary>
+    They run Chrome extensions unchanged. Install straight from the Chrome Web Store; no conversion needed.
+  </details>
+  <details>
+    <summary>Why is Safari a folder and not an installable file?</summary>
+    Safari extensions must be wrapped in a signed macOS app, which only Xcode on a Mac can build.
+    The download includes a GitHub Actions workflow that does that build on GitHub's free Mac runners,
+    so you don't need Xcode locally. Run the result with Safari → Develop → Allow Unsigned Extensions,
+    or sign it with your own Apple Developer ID.
+  </details>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const out = $('#out'), drop = $('#drop'), fileIn = $('#file');
+let file = null;
+
+drop.onclick = () => fileIn.click();
+fileIn.onchange = () => setFile(fileIn.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); setFile(e.dataTransfer.files[0]); };
+function setFile(f) { file = f; drop.textContent = f ? `📦 ${f.name}` : 'or drop a .crx / .zip here'; if (f) $('#url').value = ''; }
+
+$('#f').onsubmit = async e => {
+  e.preventDefault();
+  const target = new FormData(e.target).get('target');
+  const url = $('#url').value.trim();
+  if (!url && !file) { out.textContent = 'Paste a link or drop a file first.'; return; }
+  $('#go').disabled = true; out.textContent = 'Converting…';
+  try {
+    const res = await fetch(`/convert?target=${target}`, url
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) }
+      : { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': file.name }, body: file });
+    if (!res.ok) throw new Error(await res.text());
+    const s = JSON.parse(decodeURIComponent(res.headers.get('X-Conversion')));
+    const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition'))[1];
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await res.blob()), download: name });
+    a.click();
+    const lines = [`✅ ${s.name} v${s.version} → ${name}`];
+    lines.push(s.compatible ? `<span class="ok">No blocking issues.</span>` : `<span class="bad">Has high-severity issues; expect breakage.</span>`);
+    for (const i of s.issues) lines.push(`<span class="bad">• ${esc(i)}</span>`);
+    for (const w of s.warnings) lines.push(`<span class="warn">• ${esc(w)}</span>`);
+    lines.push('\nSee CONVERSION_REPORT.md inside the download.');
+    out.innerHTML = lines.join('\n');
+  } catch (err) {
+    out.innerHTML = `<span class="bad">❌ ${esc(err.message)}</span>`;
+  } finally { $('#go').disabled = false; }
+};
+function esc(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+</script>
+</body>
+</html>
